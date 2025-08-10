@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการข้อมูลผู้รับเหมา</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .data-info {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .controls-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .search-box input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .filter-select {
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            background: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.4);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d, #5a6268);
+            color: white;
+        }
+
+        .table-container {
+            padding: 30px;
+            overflow-x: auto;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .table th {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s ease;
+        }
+
+        .table th:hover {
+            background: linear-gradient(135deg, #3c556b, #344152);
+        }
+
+        .table th.sortable::after {
+            content: '↕️';
+            position: absolute;
+            right: 5px;
+            opacity: 0.5;
+        }
+
+        .table td {
+            padding: 15px 12px;
+            border-bottom: 1px solid #f8f9fa;
+            vertical-align: middle;
+        }
+
+        .table tbody tr {
+            transition: all 0.3s ease;
+        }
+
+        .table tbody tr:hover {
+            background: #f8f9fa;
+            transform: translateY(-1px);
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        .status-trained {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-expired {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-untrained {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-no-training {
+            background: #cce7ff;
+            color: #004085;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 0;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: modalSlideIn 0.3s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-50px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 20px 20px 0 0;
+            position: relative;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .close {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 30px;
+            cursor: pointer;
+            color: white;
+            opacity: 0.8;
+        }
+
+        .close:hover {
+            opacity: 1;
+        }
+
+        .modal-body {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+        .stats-container {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 8px;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .backup-section {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .backup-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #17a2b8, #138496);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+
+        .file-label:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.4);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #27ae60, #2ecc71);
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .controls-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .table-container {
+                padding: 15px;
+            }
+
+            .table {
+                font-size: 14px;
+            }
+
+            .table th,
+            .table td {
+                padding: 10px 8px;
+            }
+
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .data-info {
+                position: static;
+                margin-top: 15px;
+                text-align: center;
+            }
+
+            .backup-buttons {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="data-info" id="dataInfo">
+                ข้อมูลท้องถิ่น
+            </div>
+            <h1>🏢 ระบบจัดการข้อมูลผู้รับเหมา</h1>
+            <p>สำหรับรักษาความปลอดภัยและตรวจสอบสถานะการอบรม</p>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-number" style="color: #27ae60;" id="totalContractors">0</div>
+                <div class="stat-label">ผู้รับเหมาทั้งหมด</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color: #3498db;" id="trainedContractors">0</div>
+                <div class="stat-label">อบรมแล้ว</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color: #e74c3c;" id="expiredContractors">0</div>
+                <div class="stat-label">อบรมหมดอายุ</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" style="color: #f39c12;" id="untrainedContractors">0</div>
+                <div class="stat-label">ยังไม่อบรม</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="controls-row">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 ค้นหาชื่อ, นามสกุล, หรือเลขบัตร...">
+                </div>
+                <select class="filter-select" id="statusFilter">
+                    <option value="">ทุกสถานะ</option>
+                    <option value="trained">อบรมแล้ว</option>
+                    <option value="expired">อบรมหมดอายุ</option>
+                    <option value="untrained">ยังไม่อบรม</option>
+                    <option value="no-training">ไม่ต้องอบรม</option>
+                </select>
+                <button class="btn btn-success" onclick="openModal()">+ เพิ่มผู้รับเหมา</button>
+                <button class="btn btn-primary" onclick="exportData()">📊 Export CSV</button>
+                <button class="btn btn-info" onclick="exportJSON()">💾 Export JSON</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div id="alertContainer"></div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th class="sortable" onclick="sortTable('prefix')">คำนำหน้า</th>
+                        <th class="sortable" onclick="sortTable('firstName')">ชื่อ</th>
+                        <th class="sortable" onclick="sortTable('lastName')">นามสกุล</th>
+                        <th class="sortable" onclick="sortTable('idNumber')">เลขบัตร</th>
+                        <th class="sortable" onclick="sortTable('trainingStartDate')">วันเริ่มอบรม</th>
+                        <th class="sortable" onclick="sortTable('trainingEndDate')">วันหมดอายุ</th>
+                        <th class="sortable" onclick="sortTable('status')">สถานะ</th>
+                        <th>หมายเหตุ</th>
+                        <th>จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="contractorTable">
+                </tbody>
+            </table>
+        </div>
+
+        <div class="backup-section">
+            <h3 style="margin-bottom: 15px; color: #2c3e50;">🔄 การจัดการข้อมูล</h3>
+            <div class="backup-buttons">
+                <button class="btn btn-secondary" onclick="clearAllData()">🗑️ ลบข้อมูลทั้งหมด</button>
+                <button class="btn btn-success" onclick="backupData()">💾 สำรองข้อมูล</button>
+                <label for="restoreFile" class="file-label">📂 กู้คืนข้อมูล</label>
+                <input type="file" id="restoreFile" class="file-input" accept=".json" onchange="restoreData(this)">
+                <button class="btn btn-info" onclick="loadSampleData()">📋 ข้อมูลตัวอย่าง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Add/Edit Contractor -->
+    <div id="contractorModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">เพิ่มข้อมูลผู้รับเหมา</h3>
+                <span class="close" onclick="closeModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <form id="contractorForm">
+                    <div class="form-group">
+                        <label for="prefix">คำนำหน้า:</label>
+                        <select id="prefix" required>
+                            <option value="">เลือกคำนำหน้า</option>
+                            <option value="นาย">นาย</option>
+                            <option value="นาง">นาง</option>
+                            <option value="นางสาว">นางสาว</option>
+                            <option value="อื่นๆ">อื่นๆ</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="firstName">ชื่อ:</label>
+                        <input type="text" id="firstName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="lastName">นามสกุล:</label>
+                        <input type="text" id="lastName" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="idNumber">เลขบัตรประชาชน/บัตรชมพู:</label>
+                        <input type="text" id="idNumber" maxlength="13" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="trainingStartDate">วันที่เริ่มอบรม (ถ้ามี):</label>
+                        <input type="date" id="trainingStartDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="trainingEndDate">วันที่หมดอายุการอบรม:</label>
+                        <input type="date" id="trainingEndDate" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="notes">หมายเหตุ:</label>
+                        <textarea id="notes" placeholder="เช่น งานไม่เสี่ยง ไม่ต้องอบรม"></textarea>
+                    </div>
+                    <div style="text-align: right; margin-top: 30px;">
+                        <button type="button" class="btn" onclick="closeModal()"
+                            style="background: #6c757d; color: white; margin-right: 10px;">ยกเลิก</button>
+                        <button type="submit" class="btn btn-success">บันทึกข้อมูล</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // การจัดการข้อมูลด้วย localStorage
+        const STORAGE_KEY = 'contractorData';
+        let contractors = [];
+        let editingId = null;
+        let currentSort = { field: null, direction: 'asc' };
+
+        // โหลดข้อมูลจาก localStorage
+        function loadData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (savedData) {
+                try {
+                    contractors = JSON.parse(savedData);
+                    // อัปเดตสถานะสำหรับข้อมูลที่มีอยู่
+                    contractors.forEach(contractor => {
+                        contractor.status = calculateStatus(contractor);
+                    });
+                } catch (e) {
+                    console.error('Error loading data:', e);
+                    contractors = [];
+                    showNotification('เกิดข้อผิดพลาดในการโหลดข้อมูล', 'error');
+                }
+            } else {
+                contractors = getSampleData();
+                saveData();
+            }
+            updateDataInfo();
+        }
+
+        // บันทึกข้อมูลลง localStorage
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(contractors));
+                updateDataInfo();
+                showNotification('บันทึกข้อมูลเรียบร้อยแล้ว', 'success');
+            } catch (e) {
+                console.error('Error saving data:', e);
+                showNotification('เกิดข้อผิดพลาดในการบันทึกข้อมูล', 'error');
+            }
+        }
+
+        // อัปเดตข้อมูลการบันทึก
+        function updateDataInfo() {
+            const lastSaved = new Date().toLocaleString('th-TH');
+            document.getElementById('dataInfo').innerHTML = `
+                💾 ข้อมูล ${contractors.length} รายการ<br>
+                <small>อัปเดต: ${lastSaved}</small>
+            `;
+        }
+
+        // ข้อมูลตัวอย่าง
+        function getSampleData() {
+            return [
+                {
+                    id: 1,
+                    prefix: 'นาย',
+                    firstName: 'สมชาย',
+                    lastName: 'ใจดี',
+                    idNumber: '1234567890123',
+                    trainingStartDate: '2024-08-01',
+                    trainingEndDate: '2025-02-01',
+                    notes: 'งานเสี่ยง - เชื่อมโลหะ',
+                    status: 'trained'
+                },
+                {
+                    id: 2,
+                    prefix: 'นางสาว',
+                    firstName: 'อารี',
+                    lastName: 'สวยงาม',
+                    idNumber: '9876543210987',
+                    trainingStartDate: '',
+                    trainingEndDate: '',
+                    notes: 'งานไม่เสี่ยง - งานสำนักงาน',
+                    status: 'no-training'
+                },
+                {
+                    id: 3,
+                    prefix: 'นาง',
+                    firstName: 'มาลี',
+                    lastName: 'รักงาน',
+                    idNumber: '5555666677778',
+                    trainingStartDate: '2024-01-15',
+                    trainingEndDate: '2024-07-15',
+                    notes: 'งานเสี่ยง - ไฟฟ้า',
+                    status: 'expired'
+                }
+            ];
+        }
+
+        // แสดงการแจ้งเตือน
+        function showNotification(message, type = 'success') {
+            // ลบการแจ้งเตือนเก่า
+            const existingNotifications = document.querySelectorAll('.notification');
+            existingNotifications.forEach(n => n.remove());
+
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // เรียงลำดับตาราง
+        function sortTable(field) {
+            if (currentSort.field === field) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                currentSort.direction = 'asc';
+            }
+
+            contractors.sort((a, b) => {
+                let valueA = a[field] || '';
+                let valueB = b[field] || '';
+
+                if (field === 'trainingStartDate' || field === 'trainingEndDate') {
+                    valueA = valueA ? new Date(valueA) : new Date(0);
+                    valueB = valueB ? new Date(valueB) : new Date(0);
+                }
+
+                if (currentSort.direction === 'asc') {
+                    return valueA > valueB ? 1 : -1;
+                } else {
+                    return valueA < valueB ? 1 : -1;
+                }
+            });
+
+            displayContractors();
+        }
+
+        // แสดงข้อมูลในตาราง
+        function displayContractors(filteredContractors = contractors) {
+            const tbody = document.getElementById('contractorTable');
+            tbody.innerHTML = '';
+
+            if (filteredContractors.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td colspan="9" style="text-align: center; padding: 40px; color: #6c757d;">
+                        ไม่พบข้อมูลที่ค้นหา
+                    </td>
+                `;
+                tbody.appendChild(row);
+            } else {
+                filteredContractors.forEach(contractor => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${contractor.prefix}</td>
+                        <td>${contractor.firstName}</td>
+                        <td>${contractor.lastName}</td>
+                        <td>${contractor.idNumber}</td>
+                        <td>${contractor.trainingStartDate || '-'}</td>
+                        <td>${contractor.trainingEndDate || '-'}</td>
+                        <td>${getStatusBadge(contractor.status)}</td>
+                        <td style="max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${contractor.notes}">${contractor.notes}</td>
+                        <td>
+                            <div class="actions">
+                                <button class="btn btn-warning btn-sm" onclick="editContractor(${contractor.id})" title="แก้ไข">✏️</button>
+                                <button class="btn btn-danger btn-sm" onclick="deleteContractor(${contractor.id})" title="ลบ">🗑️</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+
+            updateStats();
+            showExpirationAlerts();
+        }
+
+        // สร้าง Badge สถานะ
+        function getStatusBadge(status) {
+            const badges = {
+                'trained': '<span class="status-badge status-trained">✔️ อบรมแล้ว</span>',
+                'expired': '<span class="status-badge status-expired">⚠️ หมดอายุ</span>',
+                'untrained': '<span class="status-badge status-untrained">❌ ยังไม่อบรม</span>',
+                'no-training': '<span class="status-badge status-no-training">✅ ไม่ต้องอบรม</span>'
+            };
+            return badges[status] || '';
+        }
+
+        // คำนวณสถานะ
+        function calculateStatus(contractor) {
+            if (!contractor.trainingStartDate) {
+                return contractor.notes.toLowerCase().includes('ไม่เสี่ยง') ||
+                    contractor.notes.toLowerCase().includes('ไม่ต้องอบรม') ||
+                    contractor.notes.toLowerCase().includes('สำนักงาน')
+                    ? 'no-training' : 'untrained';
+            }
+
+            const endDate = new Date(contractor.trainingEndDate);
+            const today = new Date();
+
+            return endDate >= today ? 'trained' : 'expired';
+        }
+
+        // อัปเดตสถิติ
+        function updateStats() {
+            const stats = {
+                total: contractors.length,
+                trained: contractors.filter(c => c.status === 'trained').length,
+                expired: contractors.filter(c => c.status === 'expired').length,
+                untrained: contractors.filter(c => c.status === 'untrained').length,
+                noTraining: contractors.filter(c => c.status === 'no-training').length
+            };
+
+            document.getElementById('totalContractors').textContent = stats.total;
+            document.getElementById('trainedContractors').textContent = stats.trained;
+            document.getElementById('expiredContractors').textContent = stats.expired;
+            document.getElementById('untrainedContractors').textContent = stats.untrained;
+        }
+
+        // แสดงการแจ้งเตือนหมดอายุ
+        function showExpirationAlerts() {
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = '';
+
+            const today = new Date();
+            const thirtyDaysLater = new Date();
+            thirtyDaysLater.setDate(today.getDate() + 30);
+
+            const soonToExpire = contractors.filter(contractor => {
+                if (!contractor.trainingEndDate) return false;
+                const endDate = new Date(contractor.trainingEndDate);
+                return endDate > today && endDate <= thirtyDaysLater;
+            });
+
+            const expired = contractors.filter(c => c.status === 'expired');
+
+            if (expired.length > 0) {
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-warning';
+                alert.innerHTML = `🚨 <strong>เร่งด่วน:</strong> มีผู้รับเหมา ${expired.length} คนที่การอบรมหมดอายุแล้ว!`;
+                alertContainer.appendChild(alert);
+            }
+
+            if (soonToExpire.length > 0) {
+                const alert = document.createElement('div');
+                alert.className = 'alert alert-warning';
+                alert.innerHTML = `⚠️ <strong>แจ้งเตือน:</strong> มีผู้รับเหมา ${soonToExpire.length} คนที่การอบรมจะหมดอายุภายใน 30 วัน`;
+                alertContainer.appendChild(alert);
+            }
+        }
+
+        // เปิด Modal
+        function openModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = 'เพิ่มข้อมูลผู้รับเหมา';
+            document.getElementById('contractorForm').reset();
+            document.getElementById('contractorModal').style.display = 'block';
+        }
+
+        // ปิด Modal
+        function closeModal() {
+            document.getElementById('contractorModal').style.display = 'none';
+            document.getElementById('contractorForm').reset();
+            editingId = null;
+        }
+
+        // แก้ไขผู้รับเหมา
+        function editContractor(id) {
+            const contractor = contractors.find(c => c.id === id);
+            if (!contractor) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลผู้รับเหมา';
+            document.getElementById('prefix').value = contractor.prefix;
+            document.getElementById('firstName').value = contractor.firstName;
+            document.getElementById('lastName').value = contractor.lastName;
+            document.getElementById('idNumber').value = contractor.idNumber;
+            document.getElementById('trainingStartDate').value = contractor.trainingStartDate;
+            document.getElementById('trainingEndDate').value = contractor.trainingEndDate;
+            document.getElementById('notes').value = contractor.notes;
+
+            document.getElementById('contractorModal').style.display = 'block';
+        }
+
+        // ลบผู้รับเหมา
+        function deleteContractor(id) {
+            const contractor = contractors.find(c => c.id === id);
+            if (!contractor) return;
+
+            if (confirm(`คุณแน่ใจหรือไม่ที่จะลบข้อมูลของ "${contractor.firstName} ${contractor.lastName}"?`)) {
+                contractors = contractors.filter(c => c.id !== id);
+                saveData();
+                displayContractors();
+                showNotification('ลบข้อมูลเรียบร้อยแล้ว', 'success');
+            }
+        }
+
+        // คำนวณวันหมดอายุอัตโนมัติ (6 เดือน)
+        document.getElementById('trainingStartDate').addEventListener('change', function () {
+            const startDate = new Date(this.value);
+            if (startDate) {
+                const endDate = new Date(startDate);
+                endDate.setMonth(endDate.getMonth() + 6);
+                document.getElementById('trainingEndDate').value = endDate.toISOString().split('T')[0];
+            } else {
+                document.getElementById('trainingEndDate').value = '';
+            }
+        });
+
+        // ส่งฟอร์ม
+        document.getElementById('contractorForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+
+            const contractorData = {
+                prefix: document.getElementById('prefix').value,
+                firstName: document.getElementById('firstName').value.trim(),
+                lastName: document.getElementById('lastName').value.trim(),
+                idNumber: document.getElementById('idNumber').value.trim(),
+                trainingStartDate: document.getElementById('trainingStartDate').value,
+                trainingEndDate: document.getElementById('trainingEndDate').value,
+                notes: document.getElementById('notes').value.trim()
+            };
+
+            // ตรวจสอบข้อมูลซ้ำ
+            const isDuplicate = contractors.some(c =>
+                c.idNumber === contractorData.idNumber && c.id !== editingId
+            );
+
+            if (isDuplicate) {
+                showNotification('เลขบัตรนี้มีอยู่ในระบบแล้ว!', 'error');
+                return;
+            }
+
+            // คำนวณสถานะ
+            contractorData.status = calculateStatus(contractorData);
+
+            if (editingId) {
+                // แก้ไข
+                const index = contractors.findIndex(c => c.id === editingId);
+                contractors[index] = { ...contractorData, id: editingId };
+                showNotification('แก้ไขข้อมูลเรียบร้อยแล้ว', 'success');
+            } else {
+                // เพิ่มใหม่
+                const newId = Math.max(...contractors.map(c => c.id), 0) + 1;
+                contractors.push({ ...contractorData, id: newId });
+                showNotification('เพิ่มข้อมูลเรียบร้อยแล้ว', 'success');
+            }
+
+            saveData();
+            displayContractors();
+            closeModal();
+        });
+
+        // ค้นหา
+        document.getElementById('searchInput').addEventListener('input', function () {
+            filterAndDisplay();
+        });
+
+        // กรองสถานะ
+        document.getElementById('statusFilter').addEventListener('change', function () {
+            filterAndDisplay();
+        });
+
+        // ฟังก์ชันกรองและแสดงผล
+        function filterAndDisplay() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            let filtered = contractors.filter(contractor => {
+                const matchesSearch = contractor.firstName.toLowerCase().includes(searchTerm) ||
+                    contractor.lastName.toLowerCase().includes(searchTerm) ||
+                    contractor.idNumber.includes(searchTerm);
+
+                const matchesStatus = !statusFilter || contractor.status === statusFilter;
+
+                return matchesSearch && matchesStatus;
+            });
+
+            displayContractors(filtered);
+        }
+
+        // Export ข้อมูลเป็น CSV
+        function exportData() {
+            if (contractors.length === 0) {
+                showNotification('ไม่มีข้อมูลให้ Export', 'error');
+                return;
+            }
+
+            const csvContent = "data:text/csv;charset=utf-8,\uFEFF" +
+                "คำนำหน้า,ชื่อ,นามสกุล,เลขบัตร,วันเริ่มอบรม,วันหมดอายุ,สถานะ,หมายเหตุ\n" +
+                contractors.map(c => {
+                    const status = {
+                        'trained': 'อบรมแล้ว',
+                        'expired': 'หมดอายุ',
+                        'untrained': 'ยังไม่อบรม',
+                        'no-training': 'ไม่ต้องอบรม'
+                    }[c.status] || '';
+
+                    return `"${c.prefix}","${c.firstName}","${c.lastName}","${c.idNumber}","${c.trainingStartDate || ''}","${c.trainingEndDate || ''}","${status}","${c.notes}"`;
+                }).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `ข้อมูลผู้รับเหมา_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+
+            showNotification('Export CSV เรียบร้อยแล้ว', 'success');
+        }
+
+        // Export ข้อมูลเป็น JSON
+        function exportJSON() {
+            if (contractors.length === 0) {
+                showNotification('ไม่มีข้อมูลให้ Export', 'error');
+                return;
+            }
+
+            const dataStr = JSON.stringify(contractors, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+
+            const exportFileDefaultName = `ข้อมูลผู้รับเหมา_${new Date().toISOString().split('T')[0]}.json`;
+
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+
+            showNotification('Export JSON เรียบร้อยแล้ว', 'success');
+        }
+
+        // สำรองข้อมูล
+        function backupData() {
+            exportJSON();
+        }
+
+        // กู้คืนข้อมูล
+        function restoreData(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+
+                    if (!Array.isArray(importedData)) {
+                        throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
+                    }
+
+                    // ตรวจสอบโครงสร้างข้อมูล
+                    const requiredFields = ['id', 'firstName', 'lastName', 'idNumber'];
+                    const isValidData = importedData.every(item =>
+                        requiredFields.every(field => item.hasOwnProperty(field))
+                    );
+
+                    if (!isValidData) {
+                        throw new Error('โครงสร้างข้อมูลไม่ถูกต้อง');
+                    }
+
+                    if (confirm(`คุณต้องการแทนที่ข้อมูลปัจจุบัน (${contractors.length} รายการ) ด้วยข้อมูลใหม่ (${importedData.length} รายการ) หรือไม่?`)) {
+                        contractors = importedData;
+
+                        // อัปเดตสถานะใหม่
+                        contractors.forEach(contractor => {
+                            contractor.status = calculateStatus(contractor);
+                        });
+
+                        saveData();
+                        displayContractors();
+                        showNotification('กู้คืนข้อมูลเรียบร้อยแล้ว', 'success');
+                    }
+                } catch (error) {
+                    console.error('Error restoring data:', error);
+                    showNotification('เกิดข้อผิดพลาด: ' + error.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+
+            // Clear input
+            input.value = '';
+        }
+
+        // ลบข้อมูลทั้งหมด
+        function clearAllData() {
+            if (contractors.length === 0) {
+                showNotification('ไม่มีข้อมูลให้ลบ', 'error');
+                return;
+            }
+
+            if (confirm(`คุณแน่ใจหรือไม่ที่จะลบข้อมูลทั้งหมด (${contractors.length} รายการ)?\n\nการดำเนินการนี้ไม่สามารถย้อนกลับได้!`)) {
+                contractors = [];
+                saveData();
+                displayContractors();
+                showNotification('ลบข้อมูลทั้งหมดเรียบร้อยแล้ว', 'success');
+            }
+        }
+
+        // โหลดข้อมูลตัวอย่าง
+        function loadSampleData() {
+            if (contractors.length > 0) {
+                if (!confirm('คุณต้องการแทนที่ข้อมูลปัจจุบันด้วยข้อมูลตัวอย่างหรือไม่?')) {
+                    return;
+                }
+            }
+
+            contractors = getSampleData();
+            contractors.forEach(contractor => {
+                contractor.status = calculateStatus(contractor);
+            });
+
+            saveData();
+            displayContractors();
+            showNotification('โหลดข้อมูลตัวอย่างเรียบร้อยแล้ว', 'success');
+        }
+
+        // ปิด Modal เมื่อคลิกนอกพื้นที่
+        window.onclick = function (event) {
+            const modal = document.getElementById('contractorModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // ตรวจสอบและแจ้งเตือนอัตโนมัติเมื่อเปิดหน้า
+        function checkAutoAlerts() {
+            const expiredCount = contractors.filter(c => c.status === 'expired').length;
+            const untrainedCount = contractors.filter(c => c.status === 'untrained').length;
+
+            if (expiredCount > 0 || untrainedCount > 0) {
+                setTimeout(() => {
+                    let message = '';
+                    if (expiredCount > 0) {
+                        message += `การอบรมหมดอายุ: ${expiredCount} คน `;
+                    }
+                    if (untrainedCount > 0) {
+                        message += `ยังไม่ได้อบรม: ${untrainedCount} คน`;
+                    }
+                    showNotification(`⚠️ ${message}`, 'error');
+                }, 2000);
+            }
+        }
+
+        // เพิ่ม keyboard shortcuts
+        document.addEventListener('keydown', function (e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key) {
+                    case 'n':
+                        e.preventDefault();
+                        openModal();
+                        break;
+                    case 's':
+                        e.preventDefault();
+                        exportData();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        document.getElementById('searchInput').focus();
+                        break;
+                }
+            }
+        });
+
+        // เริ่มต้นระบบ
+        document.addEventListener('DOMContentLoaded', function () {
+            loadData();
+            displayContractors();
+            checkAutoAlerts();
+
+            // แสดงข้อมูลการใช้งาน
+            console.log('🏢 ระบบจัดการข้อมูลผู้รับเหมา');
+            console.log('⌨️ Keyboard Shortcuts:');
+            console.log('  Ctrl+N: เพิ่มผู้รับเหมาใหม่');
+            console.log('  Ctrl+S: Export ข้อมูล');
+            console.log('  Ctrl+F: ค้นหา');
+        });
+    </script>
+</body>
+
+</html>
